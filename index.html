@@ -121,6 +121,21 @@
   .mhead b{cursor:pointer;font-weight:300;color:#fff}
   .menu a{color:#f5ecdc;padding:16px 22px;font-size:16px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.06);transition:background .2s,padding .2s}
   .menu a:hover,.menu a.on{background:rgba(201,164,92,.15);padding-left:28px;color:#e6cf97}
+
+  .cot{max-width:640px;margin:10px auto 60px;padding:0 20px}
+  .cot h2{font-family:"Cormorant Garamond",serif;font-size:34px;text-align:center;margin:0}
+  .cot-sub{text-align:center;color:var(--muted);margin:6px 0 20px}
+  .cot-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 12px 30px rgba(60,40,10,.08);display:grid;gap:12px}
+  .cot-card label{display:grid;gap:6px;font-size:13px;font-weight:600;color:#4a423b}
+  .cot-card input,.cot-card select{font:inherit;font-weight:400;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fffdf9}
+  .cot-opts{display:grid;gap:8px}
+  .cot-card label.opt{display:flex;align-items:center;gap:8px;font-weight:500;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+  .cot-res{background:#1d1a17;color:#f5ecdc;border-radius:12px;padding:16px;text-align:center}
+  .cot-res b{display:block;font-family:"Cormorant Garamond",serif;font-size:34px;color:#e6cf97}
+  .cot-res small{color:#b9ab95}
+  .cot-card select option{color:#1d1a17;background:#fff}
+  .cot-ok{background:#e6f3ec;color:#2f7d4f;border-radius:10px;padding:12px;text-align:center;font-weight:600}
+  .cot-nota{font-size:12px;color:var(--muted);margin:0;text-align:center}
 </style>
 </head>
 <body>
@@ -131,6 +146,7 @@
   <a data-go="todos">Inicio</a>
   <a data-go="stock">Stock</a>
   <a data-go="pronto">Próximamente</a>
+  <a data-go="cotizar">Cotizar</a>
   <a id="mcontact" target="_blank">Contacto <small style="color:#b9ab95">· WhatsApp</small></a>
 </nav>
 <header>
@@ -151,6 +167,28 @@
   </div>
   <div class="grid" id="grid"></div>
 </div>
+
+<section class="cot" id="cotizar">
+  <h2>Cotiza tu perfume original</h2>
+  <p class="cot-sub">Te lo traemos desde Estados Unidos. Escoge tu perfume y mira al instante cuánto te sale.</p>
+  <form id="cotform" class="cot-card" name="cotizacion" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+    <input type="hidden" name="form-name" value="cotizacion"><p style="display:none"><input name="bot-field"></p>
+    <input type="hidden" name="perfume" id="hPerf"><input type="hidden" name="precio_mostrado" id="hPrecio"><input type="hidden" name="precio_jomashop_usd" id="hUsd">
+    <label>Tu nombre<input id="cNombre" name="nombre" required placeholder="Ej. María López"></label>
+    <label>Tu número de teléfono<input id="cTel" name="telefono" required inputmode="tel" placeholder="Ej. 9999-9999"></label>
+    <label>Marca<select id="cMarca" name="marca"></select></label>
+    <label>Perfume<select id="cPerf"></select></label>
+    <label id="cOtroWrap" style="display:none">¿Cuál perfume buscas?<input id="cOtro" name="otro_perfume" placeholder="Nombre, tamaño y si es EDT o EDP"></label>
+    <div class="cot-opts">
+      <label class="opt"><input type="radio" name="envio" value="normal" checked> Envío normal · 20–40 días</label>
+      <label class="opt"><input type="radio" name="envio" value="express"> Envío rápido · 10 días <small>(+ L 250)</small></label>
+    </div>
+    <div class="cot-res" id="cRes"></div>
+    <button class="btn" type="submit">Solicitar cotización</button>
+    <div class="cot-ok" id="cOk" style="display:none">✓ ¡Recibimos tu solicitud! Te escribiremos por WhatsApp con tu cotización confirmada.</div>
+    <p class="cot-nota">Precio de referencia. Te confirmamos el precio final y la disponibilidad por WhatsApp antes de cobrar.</p>
+  </form>
+</section>
 
 <footer>
   ¿Dudas o pedidos? Escríbenos con el botón de WhatsApp.
@@ -256,11 +294,45 @@ document.getElementById("mcontact").href=`https://wa.me/${WHATSAPP}?text=${encod
 const openM=o=>{menu.classList.toggle("on",o);mov.classList.toggle("on",o)};
 document.getElementById("burger").onclick=()=>openM(true);
 document.getElementById("mclose").onclick=mov.onclick=()=>openM(false);
-menu.addEventListener("click",e=>{const g=e.target.dataset.go;if(!g)return;
+menu.addEventListener("click",e=>{const g=e.target.dataset.go;if(!g)return;if(g==="cotizar"){openM(false);document.getElementById("cotizar").scrollIntoView({behavior:"smooth"});return}
   const b=document.querySelector(`#tabs button[data-f="${g}"]`);if(b)b.click();
   menu.querySelectorAll("a").forEach(a=>a.classList.toggle("on",a===e.target));
   openM(false);
   (g==="todos"?document.body:document.getElementById("tabs")).scrollIntoView({behavior:"smooth"});});
+
+const COTIZA={tasa:26.85,tax:0.15,envioUSA:8,express:9,ganancia:250};
+const CATALOGO_COT=[{"marca": "Dior", "nombre": "Sauvage Eau de Parfum 3.4 oz", "usd": 149.95}, {"marca": "Dior", "nombre": "Sauvage Eau de Toilette 3.4 oz", "usd": 129.99}, {"marca": "Versace", "nombre": "Eros Eau de Toilette 3.4 oz", "usd": 60.16}, {"marca": "Versace", "nombre": "Eros Eau de Parfum 3.4 oz", "usd": 80.74}, {"marca": "Paco Rabanne", "nombre": "Invictus Eau de Toilette 3.4 oz", "usd": 79.99}, {"marca": "Paco Rabanne", "nombre": "Invictus Aqua Eau de Toilette 3.4 oz", "usd": 69.95}, {"marca": "Jean Paul Gaultier", "nombre": "Le Male Elixir Parfum 4.2 oz", "usd": 124.98}, {"marca": "Jean Paul Gaultier", "nombre": "Le Male Eau de Toilette 4.2 oz", "usd": 79.99}, {"marca": "Carolina Herrera", "nombre": "Good Girl Eau de Parfum 2.7 oz", "usd": 94.99}, {"marca": "Giorgio Armani", "nombre": "Acqua di Giò Profondo Eau de Parfum 3.4 oz", "usd": 118.74}, {"marca": "Yves Saint Laurent", "nombre": "Y Eau de Parfum 3.3 oz", "usd": 99.99}, {"marca": "Yves Saint Laurent", "nombre": "Y Eau de Toilette 3.3 oz", "usd": 94.99}];
+(function(){
+  const $=id=>document.getElementById(id);
+  const ceil50=n=>Math.ceil(n/50)*50;
+  const precioL=usd=>ceil50((usd*(1+COTIZA.tax)+COTIZA.envioUSA)*COTIZA.tasa)+COTIZA.ganancia;
+  const extraExpress=ceil50(COTIZA.express*COTIZA.tasa);
+  const marcas=[...new Set(CATALOGO_COT.map(p=>p.marca))];
+  $("cMarca").innerHTML='<option value="">Escoge una marca…</option>'+marcas.map(m=>`<option>${m}</option>`).join("")+'<option value="otra">Otra marca</option>';
+  function llenar(){const m=$("cMarca").value;
+    const ps=CATALOGO_COT.filter(p=>p.marca===m);
+    $("cPerf").innerHTML=m==="otra"?'<option value="otro">Otro perfume</option>':(m?'<option value="">Escoge un perfume…</option>'+ps.map(p=>`<option value="${CATALOGO_COT.indexOf(p)}">${p.nombre}</option>`).join("")+'<option value="otro">Otro de esta marca</option>':'<option value="">Primero escoge la marca</option>');
+    calc();}
+  function calc(){const v=$("cPerf").value,exp=document.querySelector('input[name=envio]:checked').value==="express";
+    $("cOtroWrap").style.display=v==="otro"?"grid":"none";
+    if(v===""||v==="otro"){$("cRes").innerHTML=v==="otro"?'<small>Te cotizamos este perfume por WhatsApp</small>':'<small>Escoge un perfume para ver el precio</small>';return null}
+    const p=CATALOGO_COT[v];const t=precioL(p.usd)+(exp?extraExpress:0);
+    $("cRes").innerHTML=`<small>Te sale en</small><b>L ${t.toLocaleString("en-US")}</b><small>${exp?"Llega en unos 10 días":"Llega en 20 a 40 días"} a partir de tu pedido</small>`;
+    return t;}
+  $("cMarca").onchange=llenar;$("cPerf").onchange=calc;
+  document.querySelectorAll('input[name=envio]').forEach(r=>r.onchange=calc);
+  llenar();
+  $("cotform").onsubmit=e=>{e.preventDefault();
+    const v=$("cPerf").value,exp=document.querySelector('input[name=envio]:checked').value==="express";
+    if(v===""){$("cRes").innerHTML='<small>Escoge un perfume primero</small>';return}
+    const t=calc();const perf=v==="otro"?(($("cMarca").value==="otra"?"":$("cMarca").value+" ")+($("cOtro").value||"(sin especificar)")):CATALOGO_COT[v].marca+" "+CATALOGO_COT[v].nombre;
+    const msg=`Hola, quiero cotizar un perfume:\nNombre: ${$("cNombre").value}\nTeléfono: ${$("cTel").value}\nPerfume: ${perf}\nEnvío: ${exp?"rápido (10 días)":"normal (20–40 días)"}`+(t?`\nPrecio mostrado: L ${t.toLocaleString("en-US")}`:"");
+    document.getElementById("hPerf").value=perf;document.getElementById("hPrecio").value=t?("L "+t):"por cotizar";document.getElementById("hUsd").value=v!=="otro"?CATALOGO_COT[v].usd:"";
+    const fd=new FormData(e.target);
+    fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(fd).toString()})
+      .then(r=>{if(!r.ok)throw 0;document.getElementById("cOk").style.display="block";e.target.querySelector("button[type=submit]").disabled=true})
+      .catch(()=>{window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`,"_blank")});};
+})();
 </script>
 </body>
 </html>
